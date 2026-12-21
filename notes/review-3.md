@@ -28,3 +28,33 @@
 | `notes/FEATURE_MAP.md` | 코드 칸이 이미 `reservations/views.py:reservation_new`라 바꿀 줄 없음 | 없음 |
 
 메인 대화 확인: 수정 뒤 `mutate.py 3` — 고친 뒤 코드에서도 6개 중 6개 잡았다. `check.py all` — 문제 1 · 2 · 3 모두 통과.
+
+## 2. 두 번째 리뷰 — code-review (문제 3 담당, Standards · Spec 두 축)
+
+범위: `git diff fixed-2..HEAD` (커밋 `e097d77 문제 3 수정`) · Spec = `docs/request-3.md` · `docs/rules-3.md` · `harness/CONTRACT-3.md` · Standards = `CLAUDE.md` + smell baseline
+
+### Standards
+
+- 확실한 위반 없음. 앱 코드는 「수정 파일」 `reservations/views.py`에서만 바뀌었고, `harness` · `reservations/tests` · `catalog`는 diff에 없다. 테스트 값에 맞춘 분기 · 상수가 없고 `git diff --check`도 깨끗하다.
+- 냄새(판단일 뿐 위반 아님) 2개:
+  - possible Duplicated Code: `make_aware(combine(날짜, time.min))` 꼴이 `:66-67`에 두 번, `:42`에 한 번 나온다.
+  - possible Duplicated Code: 「서울 날짜 하루」를 `status.py:25`는 `localtime(...).date()`로, `views.py:66-69`는 범위 쿼리로 센다. 지금은 결과가 같지만 따로 바뀌면 표와 판단이 어긋날 수 있다. status.py는 추천안에서 「건드리지 않을 파일」이라 지금 합칠 일은 아니다.
+
+### Spec
+
+- RP1 휴무 요일: `:51` `weekday()`(0 = 월요일)와 `models.py`의 `closed_weekday` 규약(0=월 … 6=일)이 맞다. E2(12-07 월) 거절 · E3(12-06 일) 받음.
+- RP6 하루 한도: `TIME_ZONE = "Asia/Seoul"` · `USE_TZ = True`, `timezone.activate` 없음 → 경계는 서울 00:00. UTC로 전날에 저장되는 서울 08:00 예약도 포함된다. E8(10 + 3 > 12) 거절 · E9(10 + 2 = 12) 받음. 같은 시각 예약도 범위 안이라 RP6 유지, 다른 날은 세지 않는다.
+- 제약 1 · 2 · 3: elif 순서(RP5 → RP4 → RP1 → RP2 → RP3 → RP6) 그대로, 문구 · 숫자 · 저장 · 알림 코드는 diff에 없다.
+- 빠진 요구사항 없음 · 범위를 넘은 동작 없음.
+
+필수 수정: 없음
+
+참고:
+
+| 파일:줄 | 내용 | 할 일 |
+|---|---|---|
+| `reservations/views.py:66-67` (· `:42`) | possible Duplicated Code — 하루 시작 시각 만드는 꼴 반복 | 없음. 다시 쓸 일이 생기면 작은 도우미로 묶을지 판단 |
+| `reservations/views.py:66-69` ↔ `reservations/status.py:25` | possible Duplicated Code — 「서울 날짜 하루」를 두 방식으로 센다 | 없음. 다음에 status.py를 고칠 때 하나로 묶을지 판단 |
+| `reservations/views.py:66-67` | 서머타임이 없다는 전제의 경계 | 없음(알아 두기) |
+
+요약: Standards 위반 0 · 냄새 2(가장 큰 것: views와 status가 「서울 하루」를 따로 셈) · Spec 지적 0.
