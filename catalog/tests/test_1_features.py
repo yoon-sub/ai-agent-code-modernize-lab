@@ -25,7 +25,7 @@ def detail_rating(client, slug):
 
 
 class ProductListFeatures(TestCase):
-    # 기능: 판매 중인 상품만 목록에 보인다
+    # 기능: 판매 중인 상품만 목록에 보인다 (R1) · F-CATALOG-001 · T-CATALOG-001-FUNC-001
     def test_r1_only_active_products_listed(self):
         cake = make_category("케이크", "cake", display_order=1)
         for i in range(5):
@@ -37,7 +37,7 @@ class ProductListFeatures(TestCase):
         self.assertEqual(len(rows), 5, "판매 중 5개 + 판매 중지 1개 → 5줄이어야 한다")
         self.assertNotIn("판매 중지 상품", names(rows))
 
-    # 기능: 종류 순서대로, 같은 종류 안에서는 상품명 가나다순으로 나열한다
+    # 기능: 종류 순서대로, 같은 종류 안에서는 상품명 가나다순으로 나열한다 (R2) · F-CATALOG-002 · T-CATALOG-002-FUNC-001
     def test_r2_category_order_then_name(self):
         bread = make_category("식빵", "bread", display_order=2)
         cake = make_category("케이크", "cake", display_order=1)
@@ -47,7 +47,7 @@ class ProductListFeatures(TestCase):
 
         self.assertEqual(names(list_rows(self.client)), ["녹차 롤", "호두 롤", "우유 식빵"])
 
-    # 기능: 주요 재료는 가나다순 3개까지 보이고, 더 있으면 「외 N개」로 줄인다
+    # 기능: 주요 재료는 가나다순 3개까지 보이고, 더 있으면 「외 N개」로 줄인다 (R3) · F-CATALOG-003 · T-CATALOG-003-FUNC-001
     def test_r3_ingredients_sorted_and_limited(self):
         cake = make_category("케이크", "cake")
         make_product("재료 셋", cake, ingredients=["버터", "달걀", "밀가루"])
@@ -64,7 +64,7 @@ class ProductListFeatures(TestCase):
             with self.subTest(product=name):
                 self.assertEqual(rows[name]["ingredients"], expected)
 
-    # 기능: 재고는 영업 중인 매장만 더하고, 0이면 「품절」로 보인다
+    # 기능: 재고는 영업 중인 매장만 더하고, 0이면 「품절」로 보인다 (R4) · F-CATALOG-004 · T-CATALOG-004-FUNC-001
     def test_r4_stock_open_stores_only(self):
         cake = make_category("케이크", "cake")
         main, gangnam, suwon = make_store("본점"), make_store("강남점"), make_store("수원점", is_open=False)
@@ -85,7 +85,7 @@ class ProductListFeatures(TestCase):
             with self.subTest(product=name):
                 self.assertEqual(rows[name]["stock"], expected)
 
-    # 기능: 별점은 숨김 리뷰를 뺀 평균과 리뷰 수로 보이고, 없으면 「리뷰 없음」이다
+    # 기능: 별점은 숨김 리뷰를 뺀 평균과 리뷰 수로 보이고, 없으면 「리뷰 없음」이다 (R5) · F-CATALOG-005 · T-CATALOG-005-FUNC-001
     def test_r5_rating_in_list(self):
         cake = make_category("케이크", "cake")
         store = make_store("본점")
@@ -105,7 +105,7 @@ class ProductListFeatures(TestCase):
             with self.subTest(product=name):
                 self.assertEqual(rows[name]["rating"], expected)
 
-    # 기능: 별점은 숨김 리뷰를 뺀 평균과 리뷰 수로 보이고, 없으면 「리뷰 없음」이다
+    # 기능: 별점은 숨김 리뷰를 뺀 평균과 리뷰 수로 보이고, 없으면 「리뷰 없음」이다 (R5) · F-CATALOG-005 · T-CATALOG-005-FUNC-002
     def test_r5_rating_in_detail(self):
         cake = make_category("케이크", "cake")
         walnut = make_product("호두 롤", cake, reviews=[4, 4, 5, 4, (1, True)])
@@ -114,7 +114,7 @@ class ProductListFeatures(TestCase):
         self.assertEqual(detail_rating(self.client, walnut.slug), "4.3 (4)")
         self.assertEqual(detail_rating(self.client, empty.slug), "리뷰 없음")
 
-    # 기능: 상품명을 누르면 그 상품의 상세 화면으로 간다
+    # 기능: 상품명을 누르면 그 상품의 상세 화면으로 간다 (R6) · F-CATALOG-006 · T-CATALOG-006-FUNC-001
     def test_r6_name_links_to_detail(self):
         cake = make_category("케이크", "cake")
         make_product("호두 케이크", cake, slug="cake-001")
@@ -124,7 +124,7 @@ class ProductListFeatures(TestCase):
         self.assertEqual(row["href"], "/products/cake-001/")
         self.assertEqual(self.client.get(row["href"]).status_code, 200)
 
-    # 기능: 재고 · 리뷰를 바꾸면 다음 요청에 바로 보인다
+    # 기능: 재고 · 리뷰를 바꾸면 다음 요청에 바로 보인다 (R7) · F-CATALOG-007 · T-CATALOG-007-FUNC-001
     def test_r7_changes_show_on_next_request(self):
         cake = make_category("케이크", "cake")
         main, gangnam = make_store("본점"), make_store("강남점")
