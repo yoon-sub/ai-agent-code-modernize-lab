@@ -1,9 +1,33 @@
 """본사 화면: 홈과 상품 목록. 상품 상세·회원 등급·장바구니·주문 화면은 shop_views.py에 있다."""
 
-from django.db.models import Count, Q
+from django.db.models import Count, IntegerField, OuterRef, Prefetch, Q, Subquery, Sum, Value
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, render
 
-from .models import Category, Product, Review, Store
+from .models import Category, Ingredient, Product, Review, Stock, Store
+
+
+def _per_product(queryset, aggregate):
+    """상품마다 따로 계산한 값 하나(서브쿼리). 행이 없으면 0.
+
+    재고와 리뷰를 한 쿼리에 JOIN하면 행이 서로 곱해져 합계 · 개수가 부풀려지므로 하나씩 따로 붙인다.
+    """
+    values = queryset.filter(product=OuterRef("pk")).values("product").annotate(value=aggregate).values("value")
+    return Coalesce(Subquery(values, output_field=IntegerField()), Value(0))
+
+
+def with_list_values(products):
+    """목록 한 줄에 필요한 값(종류 · 재료 · 재고 · 별점)을 상품 수와 무관한 쿼리 수로 붙인다.
+
+    붙인 값은 Product.ingredient_names · stock_total · rating_summary가 쓴다(계산 규칙은 모델에 그대로 있다).
+    """
+    return products.select_related("category").prefetch_related(
+        Prefetch("ingredients", queryset=Ingredient.objects.order_by("name"), to_attr="ingredients_by_name")
+    ).annotate(
+        open_stock_sum=_per_product(Stock.objects.filter(store__is_open=True), Sum("quantity")),
+        visible_review_sum=_per_product(Review.objects.filter(is_hidden=False), Sum("rating")),
+        visible_review_count=_per_product(Review.objects.filter(is_hidden=False), Count("id")),
+    )
 
 
 def category_nav():
@@ -33,7 +57,7 @@ def product_list(request):
         selected = get_object_or_404(Category, slug=slug)
         products = products.filter(category=selected)
     context = {
-        "products": products,
+        "products": with_list_values(products),
         "categories": category_nav(),
         "selected": selected,
     }
